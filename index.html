@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MashedPotato | Make decisions, not meetings.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Fonts: 'Playfair Display' for editorial headers, 'Inter' for clean reading -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        'mp-cream': '#F0F0E9',
+                        'mp-sage': '#92B4A7',
+                        'mp-dark': '#1A1A1A',
+                        'mp-stone': '#E6E4DC',
+                        'mp-card': '#FFFFFF',
+                    },
+                    height: {
+                        '128': '32rem',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F0F0E9;
+            color: #1A1A1A;
+            overflow-x: hidden;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* The "Sticky Stack" effect */
+        .sticky-card {
+            position: sticky;
+            top: 120px; 
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.05);
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Grainy Texture Overlay */
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.4;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Accordion Styling */
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+        details[open] summary ~ * {
+            animation: sweep .3s ease-in-out;
+        }
+        @keyframes sweep {
+            0%    {opacity: 0; transform: translateY(-10px)}
+            100%  {opacity: 1; transform: translateY(0)}
+        }
+        details[open] .icon-plus {
+            transform: rotate(45deg);
+        }
+
+        /* Use Case Panels */
+        .use-case-panel {
+            transition: flex 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .use-case-group:hover .use-case-panel {
+            flex: 1;
+        }
+        .use-case-group .use-case-panel:hover {
+            flex: 3;
+        }
+        .use-case-content {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            max-height: 0;
+            overflow: hidden;
+        }
+        .use-case-panel:hover .use-case-content {
+            opacity: 1;
+            max-height: 500px; 
+            transition-delay: 0.2s;
+        }
+        @media (max-width: 768px) {
+            .use-case-content { opacity: 1; max-height: none; }
+        }
+
+        /* Custom Input Styling */
+        .input-wrapper input::placeholder {
+            color: #92B4A7;
+            opacity: 0.6;
+            font-style: italic;
+        }
+        
+        /* Smooth transitions for the mockup screens */
+        .work-screen {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="grain"></div>
+
+    <!-- FIXED NAV -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-mp-cream/90 backdrop-blur-md border-b border-mp-dark/5 px-6 md:px-10 py-5 flex justify-between items-center transition-all">
+        <a href="#" class="flex items-center gap-3 group">
+            <div class="text-mp-dark group-hover:text-mp-sage transition-colors duration-300">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12h20"></path>
+                    <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path>
+                    <path d="M4 8v4"></path>
+                    <path d="M20 8v4"></path>
+                    <path d="M12 5v3"></path>
+                    <path d="M12 5c-2.5 0-4-2-4-2"></path>
+                    <path d="M12 5c2.5 0 4-2 4-2"></path>
+                </svg>
+            </div>
+            <span class="font-serif font-bold text-2xl md:text-3xl tracking-tight text-mp-dark group-hover:text-mp-sage transition-colors duration-300">
+                MashedPotato.
+            </span>
+        </a>
+        <div class="hidden md:flex items-center gap-3">
+            <button class="flex items-center gap-2 px-5 py-3 rounded-full bg-white border border-mp-dark/10 text-mp-dark text-xs font-bold uppercase tracking-widest hover:border-mp-sage hover:text-mp-sage transition-all duration-300">
+                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.52 2.52 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.527 2.527 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.52v-6.315zm8.834-7.585a2.528 2.528 0 0 1 2.521-2.521A2.52 2.52 0 0 1 20.19 7.58a2.527 2.527 0 0 1-2.521 2.52h-2.521V7.58zm-1.272 0a2.527 2.527 0 0 1-2.52-2.52 2.527 2.527 0 0 1-2.52-2.522V0a2.527 2.527 0 0 1 2.52 2.521v6.314a2.528 2.528 0 0 1 2.521 2.52v-1.275zM8.834 6.313a2.528 2.528 0 0 1-2.521 2.52A2.52 2.52 0 0 1 3.792 6.313 2.527 2.527 0 0 1 6.313 3.792h2.52v2.52zm0 1.272a2.527 2.527 0 0 1 2.52 2.52 2.527 2.527 0 0 1 2.52 2.522v6.313A2.527 2.527 0 0 1 11.355 21.46a2.528 2.528 0 0 1-2.52-2.52V7.585zM15.147 17.688a2.528 2.528 0 0 1 2.521-2.522 2.52 2.52 0 0 1 2.522 2.522 2.527 2.527 0 0 1-2.522 2.521h-2.521v-2.52zm0-1.272a2.527 2.527 0 0 1-2.52 2.521 2.527 2.527 0 0 1-2.522-2.52v-6.315a2.527 2.527 0 0 1 2.522-2.52 2.528 2.528 0 0 1 2.52 2.52v6.314z" fill="#4A154B"/>
+                </svg>
+                Add to Slack
+            </button>
+            <a href="#pricing" class="px-8 py-3 rounded-full bg-mp-dark text-mp-cream text-xs font-bold uppercase tracking-widest hover:bg-mp-sage hover:scale-105 transition-all duration-300 shadow-lg">
+                Start A Discussion
+            </a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="min-h-screen flex flex-col justify-center items-center px-6 md:px-20 pt-32 relative z-10">
+        <div class="max-w-6xl text-center md:text-left w-full">
+            <p class="font-sans text-mp-sage uppercase tracking-widest text-sm mb-6 font-semibold text-center md:text-left">The No-Nonsense Consensus Tool</p>
+            
+            <h1 class="font-serif text-[12vw] md:text-[10vw] leading-[0.85] text-mp-dark text-center md:text-left mb-12">
+                Make decisions, <br>
+                <span class="italic font-light text-mp-sage opacity-90">not meetings.</span>
+            </h1>
+
+            <!-- INPUT SECTION -->
+            <div class="w-full max-w-3xl md:ml-auto md:mr-0 relative group animate-float">
+                <div class="absolute -inset-1 bg-gradient-to-r from-mp-sage to-mp-dark opacity-20 blur-lg transition duration-500 group-hover:opacity-30 rounded-2xl"></div>
+                
+                <div class="relative bg-white rounded-2xl shadow-2xl p-2 flex items-center input-wrapper border border-mp-stone group-hover:border-mp-sage transition-colors">
+                    <!-- ID added here for JS -->
+                    <input type="text" 
+                           id="heroInput"
+                           placeholder="What is the team stuck on?" 
+                           class="w-full p-4 md:p-6 text-xl md:text-3xl font-serif text-mp-dark outline-none bg-transparent placeholder:font-serif"
+                    >
+                    <button class="bg-mp-dark text-white rounded-xl px-8 py-4 md:py-5 font-bold uppercase tracking-widest text-xs hover:bg-mp-sage transition-all shrink-0">
+                        Mash
+                    </button>
+                </div>
+
+                <!-- Clickable Chips -->
+                <div class="mt-6 flex flex-wrap justify-center md:justify-start gap-3">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gray-400 py-2">Try asking:</span>
+                    
+                    <button onclick="fillInput('Should we freeze hiring?')" 
+                            class="px-4 py-2 rounded-full border border-mp-dark/10 bg-white/50 hover:bg-white hover:border-mp-sage text-xs font-medium transition-all cursor-pointer">
+                            Should we freeze hiring?
+                    </button>
+                    
+                    <button onclick="fillInput('Q4 Roadmap Priorities')" 
+                            class="px-4 py-2 rounded-full border border-mp-dark/10 bg-white/50 hover:bg-white hover:border-mp-sage text-xs font-medium transition-all cursor-pointer">
+                            Q4 Roadmap Priorities
+                    </button>
+                    
+                    <button onclick="fillInput('Hybrid Work Policy')" 
+                            class="px-4 py-2 rounded-full border border-mp-dark/10 bg-white/50 hover:bg-white hover:border-mp-sage text-xs font-medium transition-all cursor-pointer">
+                            Hybrid Work Policy
+                    </button>
+                </div>
+
+                <!-- Script to handle the click -->
+                <script>
+                    function fillInput(text) {
+                        const input = document.getElementById('heroInput');
+                        input.value = text;
+                        input.focus(); // Move cursor to input
+                    }
+                </script>
+            </div>
+
+            <div class="mt-24 text-center md:text-left max-w-lg">
+                <p class="font-sans text-xl leading-relaxed text-mp-dark/80">
+                    MashedPotato is a neutral space where teams share ideas, and AI turns it all into the clearest, fairest path forward.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: THE PROCESS (Sticky Stack) -->
+    <div class="relative px-4 md:px-20 pb-20 max-w-[1600px] mx-auto">
+        <!-- Card 1 -->
+        <div class="sticky-card h-[80vh] bg-[#EAE8E0] rounded-3xl border border-mp-dark/5 p-8 md:p-16 flex flex-col md:flex-row gap-12 items-center">
+            <div class="md:w-1/2">
+                <span class="font-mono text-xs border border-mp-dark rounded-full px-3 py-1 mb-6 inline-block uppercase">Step 01 — The Input</span>
+                <h2 class="font-serif text-5xl md:text-7xl mb-6">Real thinking,<br>not just voting.</h2>
+                <p class="font-sans text-lg text-gray-600 max-w-md leading-relaxed">
+                    Decisions aren't binary. Teams shouldn't be forced to pick "A or B." Share context, worries, and data. Whether you're loud or quiet, your perspective gets on the record.
+                </p>
+            </div>
+            <div class="md:w-1/2 w-full">
+                <div class="bg-mp-cream rounded-xl p-6 shadow-2xl rotate-2 border border-white/50 hover:rotate-0 transition-transform duration-500">
+                    <div class="font-serif text-2xl mb-4">How should we handle the budget cuts?</div>
+                    <div class="space-y-3">
+                        <div class="bg-white p-4 rounded-lg text-sm text-gray-500 font-mono shadow-sm">"I'm worried that cutting marketing will hurt Q4 leads..."</div>
+                        <div class="bg-white p-4 rounded-lg text-sm text-gray-500 font-mono opacity-60 shadow-sm">"If we pause hiring, we might burn out the eng team..."</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="sticky-card h-[80vh] bg-[#E2E0D6] rounded-3xl border border-mp-dark/5 p-8 md:p-16 flex flex-col md:flex-row gap-12 items-center top-[140px]">
+            <div class="md:w-1/2 md:order-2">
+                <span class="font-mono text-xs border border-mp-dark bg-mp-sage text-white rounded-full px-3 py-1 mb-6 inline-block uppercase">Step 02 — The Synthesis</span>
+                <h2 class="font-serif text-5xl md:text-7xl mb-6">AI that weaves,<br>doesn't dictate.</h2>
+                <p class="font-sans text-lg text-gray-600 max-w-md leading-relaxed">
+                    Our engine reads every contribution. It clusters ideas, spots hidden tensions, and filters out office politics. It doesn't decide for you—it organizes the mess so you can actually see the answer.
+                </p>
+            </div>
+            <div class="md:w-1/2 w-full md:order-1 flex justify-center">
+                 <div class="relative w-full max-w-md aspect-square flex items-center justify-center">
+                    <div class="absolute inset-0 border border-mp-sage rounded-full opacity-20 animate-[spin_10s_linear_infinite]"></div>
+                    <div class="absolute inset-4 border border-mp-sage rounded-full opacity-40 animate-[spin_15s_linear_infinite_reverse]"></div>
+                    <div class="bg-mp-sage text-white rounded-full w-32 h-32 flex items-center justify-center font-serif italic text-xl shadow-lg z-10">Weaving</div>
+                 </div>
+            </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="sticky-card h-[80vh] bg-mp-sage text-white rounded-3xl border border-mp-dark/5 p-8 md:p-16 flex flex-col md:flex-row gap-12 items-center top-[160px]">
+            <div class="md:w-1/2">
+                <span class="font-mono text-xs border border-white rounded-full px-3 py-1 mb-6 inline-block uppercase">Step 03 — The Narrative</span>
+                <h2 class="font-serif text-5xl md:text-7xl mb-6">A story,<br>not a tally.</h2>
+                <p class="font-sans text-white/90 text-lg max-w-md leading-relaxed">
+                    Forget "51% wins." You get a clean consensus narrative: "Here’s what we heard, here’s what matters, here’s the fairest next step." Everyone aligns because everyone understands <em>why</em>.
+                </p>
+            </div>
+            <div class="md:w-1/2 w-full">
+                <div class="bg-mp-cream text-mp-dark rounded-xl p-8 shadow-2xl -rotate-1 hover:rotate-0 transition-transform duration-500">
+                    <div class="uppercase tracking-widest text-xs font-bold text-mp-sage mb-3">Consensus Narrative</div>
+                    <div class="font-serif text-xl mb-4 leading-snug">"The team agrees to prioritize stability. While growth matters, the shared concern over burnout (mentioned by 6 people) points to a hiring freeze as the fairest path."</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW SECTION: HOW IT WORKS (Konsens Style) -->
+    <section class="py-32 bg-white relative">
+        <div class="max-w-[1160px] mx-auto px-6 md:px-10">
+            <h2 class="font-serif text-5xl md:text-6xl text-center mb-4 text-mp-dark">Under the hood</h2>
+            <p class="text-center font-sans text-gray-500 mb-20 max-w-lg mx-auto">Experience the workflow on any device. Simple inputs, powerful outputs.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-20">
+                
+                <!-- Left Column: Scrolling Steps -->
+                <div class="flex flex-col gap-[60vh] py-20">
+                    
+                    <!-- Step 1 -->
+                    <div class="work-step flex flex-col justify-center" data-step="1">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-mp-sage text-white font-serif italic text-xl mb-6">1</div>
+                        <h3 class="font-serif text-4xl mb-4 text-mp-dark">Create the Space</h3>
+                        <p class="font-sans text-lg text-gray-600 leading-relaxed max-w-sm">
+                            Generate a dedicated link. No accounts required for participants. Just a safe, encrypted space to dump their raw thoughts.
+                        </p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="work-step flex flex-col justify-center" data-step="2">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-mp-dark text-mp-cream font-serif italic text-xl mb-6">2</div>
+                        <h3 class="font-serif text-4xl mb-4 text-mp-dark">Gather Signals</h3>
+                        <p class="font-sans text-lg text-gray-600 leading-relaxed max-w-sm">
+                            The team adds proposals asynchronously. They can rate options with "Resistance Points" (0-10) to highlight dealbreakers, not just preferences.
+                        </p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="work-step flex flex-col justify-center" data-step="3">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full border-2 border-mp-dark text-mp-dark font-serif italic text-xl mb-6">3</div>
+                        <h3 class="font-serif text-4xl mb-4 text-mp-dark">View the Result</h3>
+                        <p class="font-sans text-lg text-gray-600 leading-relaxed max-w-sm">
+                            See the consensus immediately. Identify the option with the least resistance and move forward with confidence.
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Sticky Phone Mockup -->
+                <div class="hidden md:flex h-screen sticky top-0 items-center justify-center">
+                    
+                    <!-- Phone Frame -->
+                    <div class="relative w-[320px] h-[640px] bg-mp-dark rounded-[40px] border-[8px] border-mp-dark shadow-2xl overflow-hidden z-10 ring-1 ring-gray-900/5">
+                        
+                        <!-- Notch -->
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-mp-dark rounded-b-xl z-30"></div>
+
+                        <!-- Screen Content Container -->
+                        <div class="relative w-full h-full bg-white">
+                            
+                            <!-- Placeholder 1: Question/Input -->
+                            <div id="screen-1" class="work-screen absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-mp-cream p-6 opacity-100">
+                                <div class="w-full h-32 bg-mp-stone/50 rounded-xl mb-4 animate-pulse"></div>
+                                <div class="w-full h-8 bg-mp-stone/30 rounded mb-2"></div>
+                                <div class="w-2/3 h-8 bg-mp-stone/30 rounded"></div>
+                                <div class="absolute bottom-12 w-full px-6 text-center text-xs text-gray-400 font-mono border-t border-gray-200 pt-4">
+                                    SCREENSHOT PLACEHOLDER <br> (Question View)
+                                </div>
+                            </div>
+
+                            <!-- Placeholder 2: Proposals -->
+                            <div id="screen-2" class="work-screen absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-[#EAE8E0] p-6 opacity-0">
+                                <div class="space-y-4 w-full">
+                                    <div class="w-full h-16 bg-white rounded-lg shadow-sm"></div>
+                                    <div class="w-full h-16 bg-white rounded-lg shadow-sm"></div>
+                                    <div class="w-full h-16 bg-white rounded-lg shadow-sm"></div>
+                                </div>
+                                <div class="absolute bottom-12 w-full px-6 text-center text-xs text-gray-400 font-mono border-t border-gray-200 pt-4">
+                                    SCREENSHOT PLACEHOLDER <br> (Proposals View)
+                                </div>
+                            </div>
+
+                            <!-- Placeholder 3: Result -->
+                            <div id="screen-3" class="work-screen absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-mp-sage/10 p-6 opacity-0">
+                                <div class="w-20 h-20 rounded-full bg-mp-sage text-white flex items-center justify-center font-serif text-2xl mb-6 shadow-lg">✓</div>
+                                <div class="w-full h-4 bg-mp-sage/20 rounded mb-2"></div>
+                                <div class="w-3/4 h-4 bg-mp-sage/20 rounded"></div>
+                                <div class="absolute bottom-12 w-full px-6 text-center text-xs text-gray-400 font-mono border-t border-gray-200 pt-4">
+                                    SCREENSHOT PLACEHOLDER <br> (Result View)
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Decorative Blob behind phone -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-mp-sage/20 rounded-full blur-3xl z-0"></div>
+
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Simple Intersection Observer to switch screens based on scroll
+            document.addEventListener('DOMContentLoaded', () => {
+                const steps = document.querySelectorAll('.work-step');
+                const screens = document.querySelectorAll('.work-screen');
+
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const stepId = entry.target.dataset.step;
+                            // Update screens
+                            screens.forEach(screen => {
+                                if(screen.id === `screen-${stepId}`) {
+                                    screen.classList.remove('opacity-0', 'translate-y-4');
+                                    screen.classList.add('opacity-100', 'translate-y-0');
+                                } else {
+                                    screen.classList.add('opacity-0', 'translate-y-4');
+                                    screen.classList.remove('opacity-100', 'translate-y-0');
+                                }
+                            });
+                        }
+                    });
+                }, { threshold: 0.5 }); // Trigger when 50% of the step is visible
+
+                steps.forEach(step => observer.observe(step));
+            });
+        </script>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="py-32 px-4 md:px-20 max-w-[1600px] mx-auto">
+        <div class="text-center mb-16">
+            <p class="font-sans text-mp-sage uppercase tracking-widest text-sm font-bold mb-4">Built for Reality</p>
+            <h2 class="font-serif text-5xl md:text-6xl text-mp-dark">Where alignment happens.</h2>
+        </div>
+
+        <div class="use-case-group flex flex-col md:flex-row h-auto md:h-[600px] gap-4">
+            <!-- Panel 1 -->
+            <div class="use-case-panel relative flex-1 bg-mp-dark text-mp-cream rounded-3xl p-8 md:p-12 flex flex-col justify-between overflow-hidden cursor-pointer group">
+                <div class="absolute top-0 right-0 p-6 opacity-20 text-8xl font-serif font-black group-hover:opacity-10 transition-opacity">01</div>
+                <div class="z-10">
+                    <h3 class="font-serif text-3xl md:text-4xl mb-2 group-hover:text-mp-sage transition-colors">Strategic Decisions</h3>
+                    <p class="text-sm uppercase tracking-widest opacity-60">Product • Marketing</p>
+                </div>
+                <div class="use-case-content mt-8 md:mt-0 hidden md:block opacity-0">
+                    <p class="text-lg leading-relaxed mb-8 opacity-90">Product, marketing, and leadership teams use MashedPotato to reach clear decisions without meetings. Share context, add viewpoints, provide structured signals, and let the AI synthesize everything into a fair, transparent recommendation.</p>
+                    <div class="border-t border-white/20 pt-6">
+                        <span class="block font-bold text-xs uppercase tracking-widest mb-3 text-mp-sage">Example Decisions:</span>
+                        <ul class="font-sans text-sm space-y-2 opacity-80">
+                            <li>→ Roadmap priorities</li>
+                            <li>→ Campaign direction</li>
+                            <li>→ Go/No-Go calls</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="block md:hidden mt-6"><p class="text-sm opacity-80 mb-4">Decisions without meetings.</p></div>
+            </div>
+
+            <!-- Panel 2 -->
+            <div class="use-case-panel relative flex-1 bg-[#D6D3C9] text-mp-dark rounded-3xl p-8 md:p-12 flex flex-col justify-between overflow-hidden cursor-pointer group">
+                <div class="absolute top-0 right-0 p-6 opacity-10 text-8xl font-serif font-black">02</div>
+                <div class="z-10">
+                    <h3 class="font-serif text-3xl md:text-4xl mb-2 group-hover:text-mp-dark transition-colors">Cross-Functional</h3>
+                    <p class="text-sm uppercase tracking-widest opacity-60">Alignment • Trade-offs</p>
+                </div>
+                <div class="use-case-content mt-8 md:mt-0 hidden md:block opacity-0">
+                    <p class="text-lg leading-relaxed mb-8 opacity-90">Perfect for teams who struggle to align across roles, departments, or time zones. Everyone contributes asynchronously. The AI clusters themes, surfaces trade-offs, and produces a unified narrative.</p>
+                    <div class="border-t border-black/10 pt-6">
+                        <span class="block font-bold text-xs uppercase tracking-widest mb-3 text-mp-dark">Example Decisions:</span>
+                        <ul class="font-sans text-sm space-y-2 opacity-80">
+                            <li>→ Launch planning</li>
+                            <li>→ Prioritization trade-offs</li>
+                            <li>→ Setting success metrics</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="block md:hidden mt-6"><p class="text-sm opacity-80 mb-4">Aligning departments.</p></div>
+            </div>
+
+            <!-- Panel 3 -->
+            <div class="use-case-panel relative flex-1 bg-mp-sage text-white rounded-3xl p-8 md:p-12 flex flex-col justify-between overflow-hidden cursor-pointer group">
+                <div class="absolute top-0 right-0 p-6 opacity-20 text-8xl font-serif font-black">03</div>
+                <div class="z-10">
+                    <h3 class="font-serif text-3xl md:text-4xl mb-2">Hiring & Eval</h3>
+                    <p class="text-sm uppercase tracking-widest opacity-80">Committees • Candidates</p>
+                </div>
+                <div class="use-case-content mt-8 md:mt-0 hidden md:block opacity-0">
+                    <p class="text-lg leading-relaxed mb-8 opacity-95">Committees and hiring teams use MashedPotato to merge qualitative feedback with structured scoring. Avoid bias, reduce friction, and get a clear recommendation supported by transparent reasoning.</p>
+                    <div class="border-t border-white/20 pt-6">
+                        <span class="block font-bold text-xs uppercase tracking-widest mb-3 text-white">Example Decisions:</span>
+                        <ul class="font-sans text-sm space-y-2 opacity-90">
+                            <li>→ Candidate evaluation</li>
+                            <li>→ Ranking applicants</li>
+                            <li>→ Interview debriefs</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="block md:hidden mt-6"><p class="text-sm opacity-80 mb-4">Unbiased hiring decisions.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- UPDATED PRICING SECTION -->
+    <section id="pricing" class="py-32 px-6 md:px-20 max-w-[1600px] mx-auto border-b border-mp-dark/10">
+        <div class="text-center mb-24">
+            <h2 class="font-serif text-5xl md:text-6xl mb-6 text-mp-dark">Pricing</h2>
+            <p class="font-sans text-mp-dark/60 text-lg">Fair pricing for teams of all sizes.</p>
+        </div>
+
+        <!-- 4 Column Grid Layout -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            
+            <!-- Free -->
+            <div class="bg-white border border-mp-stone p-8 rounded-2xl flex flex-col justify-between hover:border-mp-sage transition-all">
+                <div>
+                    <h3 class="font-serif text-3xl italic text-mp-dark mb-2">Free</h3>
+                    <p class="text-3xl font-bold mb-6">$0<span class="text-base font-normal text-gray-400">/mo</span></p>
+                    <p class="text-sm text-gray-500 mb-6">For quick alignment.</p>
+                    <ul class="space-y-3 text-sm font-medium text-gray-700">
+                        <li class="flex gap-2"><span>•</span> 3 decisions / mo</li>
+                        <li class="flex gap-2"><span>•</span> Unlimited invited participants</li>
+                        <li class="flex gap-2"><span>•</span> Basic AI scoring</li>
+                        <li class="flex gap-2"><span>•</span> Shareable results</li>
+                    </ul>
+                </div>
+                <button class="mt-8 w-full py-3 border border-mp-dark rounded-lg font-bold text-xs uppercase hover:bg-mp-dark hover:text-white transition-all">Start Free →</button>
+            </div>
+
+            <!-- Team -->
+            <div class="bg-mp-sage text-white p-8 rounded-2xl flex flex-col justify-between relative shadow-xl transform md:scale-105 z-10">
+                <div class="absolute top-0 right-0 bg-mp-dark text-white text-[10px] font-bold uppercase px-3 py-1 rounded-bl-lg rounded-tr-lg">Most Popular</div>
+                <div>
+                    <h3 class="font-serif text-3xl italic mb-2">Team</h3>
+                    <p class="text-3xl font-bold mb-6">$39<span class="text-base font-normal text-white/70">/mo</span></p>
+                    <p class="text-sm text-white/90 mb-6">For small, agile teams.</p>
+                    <ul class="space-y-3 text-sm font-medium text-white/90">
+                        <li class="flex gap-2"><span>•</span> 20 decisions / mo</li>
+                        <li class="flex gap-2"><span>•</span> Up to 10 users</li>
+                        <li class="flex gap-2"><span>•</span> AI summaries</li>
+                        <li class="flex gap-2"><span>•</span> Slack & Teams integration</li>
+                        <li class="flex gap-2"><span>•</span> Priority support</li>
+                    </ul>
+                </div>
+                <button class="mt-8 w-full py-3 bg-white text-mp-dark rounded-lg font-bold text-xs uppercase hover:bg-mp-dark hover:text-white transition-all">Get Team →</button>
+            </div>
+
+            <!-- Company -->
+            <div class="bg-white border border-mp-stone p-8 rounded-2xl flex flex-col justify-between hover:border-mp-sage transition-all">
+                <div>
+                    <h3 class="font-serif text-3xl italic text-mp-dark mb-2">Company</h3>
+                    <p class="text-3xl font-bold mb-6">$99<span class="text-base font-normal text-gray-400">/mo</span></p>
+                    <p class="text-sm text-gray-500 mb-6">For scaling organizations.</p>
+                    <ul class="space-y-3 text-sm font-medium text-gray-700">
+                        <li class="flex gap-2"><span>•</span> 100 decisions / mo</li>
+                        <li class="flex gap-2"><span>•</span> Up to 50 users</li>
+                        <li class="flex gap-2"><span>•</span> Multiple workspaces</li>
+                        <li class="flex gap-2"><span>•</span> Admin controls</li>
+                        <li class="flex gap-2"><span>•</span> Advanced AI summaries</li>
+                        <li class="flex gap-2"><span>•</span> Audit logs & exports</li>
+                    </ul>
+                </div>
+                <button class="mt-8 w-full py-3 border border-mp-dark rounded-lg font-bold text-xs uppercase hover:bg-mp-dark hover:text-white transition-all">Get Company →</button>
+            </div>
+
+            <!-- Enterprise -->
+            <div class="bg-mp-dark text-mp-cream p-8 rounded-2xl flex flex-col justify-between hover:opacity-95 transition-all">
+                <div>
+                    <h3 class="font-serif text-3xl italic mb-2">Enterprise</h3>
+                    <p class="text-2xl font-bold mb-6">Custom</p>
+                    <p class="text-sm text-gray-400 mb-6">For serious governance.</p>
+                    <ul class="space-y-3 text-sm font-medium text-gray-300">
+                        <li class="flex gap-2"><span>•</span> 300+ decisions / mo</li>
+                        <li class="flex gap-2"><span>•</span> Unlimited users</li>
+                        <li class="flex gap-2"><span>•</span> SOC2, SSO</li>
+                        <li class="flex gap-2"><span>•</span> Governance controls</li>
+                        <li class="flex gap-2"><span>•</span> Dedicated support</li>
+                        <li class="flex gap-2"><span>•</span> Custom integrations</li>
+                    </ul>
+                </div>
+                <button class="mt-8 w-full py-3 border border-white/20 rounded-lg font-bold text-xs uppercase hover:bg-white hover:text-mp-dark transition-all">Contact Sales →</button>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- SECURITY SECTION -->
+    <section class="py-24 px-6 md:px-20 border-b border-mp-dark/10 bg-[#EAE8E0]">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center gap-12 md:gap-24">
+            
+            <!-- Visual Side -->
+            <div class="w-full md:w-1/2 flex justify-center md:justify-end order-1 md:order-2">
+                <div class="relative w-64 h-64 md:w-80 md:h-80 bg-white rounded-full flex items-center justify-center shadow-2xl border border-mp-stone">
+                    <!-- Shield Icon -->
+                    <svg class="w-32 h-32 text-mp-sage opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M8 11h8"/>
+                        <path d="M12 15V8"/>
+                    </svg>
+                    <!-- Floating Badge -->
+                    <div class="absolute bottom-6 -right-2 bg-mp-dark text-mp-cream text-xs font-bold px-5 py-3 rounded-xl uppercase tracking-widest shadow-lg flex items-center gap-2 transform rotate-[-5deg] hover:rotate-0 transition-transform">
+                        <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                        SOC2 Ready
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Side -->
+            <div class="w-full md:w-1/2 text-center md:text-left order-2 md:order-1">
+                <div class="inline-block border border-mp-dark/20 rounded-full px-3 py-1 mb-6">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-mp-dark">Enterprise Grade</span>
+                </div>
+                <h2 class="font-serif text-4xl md:text-5xl text-mp-dark mb-6 leading-[1.1]">
+                    Secure, compliant, <br>
+                    <span class="italic text-mp-sage">and built for business.</span>
+                </h2>
+                <p class="font-sans text-lg text-gray-600 mb-8 leading-relaxed max-w-lg mx-auto md:mx-0">
+                    Your strategic decisions contain your most sensitive data. MashedPotato protects your intellectual property with bank-grade encryption, regular audits, and strict compliance with global standards.
+                </p>
+                <a href="#" class="group inline-flex items-center gap-3 font-bold text-xs uppercase tracking-widest text-mp-dark border-b border-mp-dark pb-1 hover:text-mp-sage hover:border-mp-sage transition-all">
+                    How we keep your data safe
+                    <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="py-32 px-6 md:px-20 max-w-4xl mx-auto">
+        <h2 class="font-serif text-4xl italic text-mp-dark mb-16 text-center">Frequently Asked Questions</h2>
+        <div class="space-y-4">
+            <details class="group border-b border-mp-dark/10 pb-8 cursor-pointer">
+                <summary class="flex justify-between items-center text-xl md:text-2xl font-serif text-mp-dark group-hover:text-mp-sage transition-colors">
+                    How does MashedPotato ensure everyone's voice is heard?
+                    <span class="icon-plus text-mp-sage text-3xl font-light transition-transform duration-300">+</span>
+                </summary>
+                <div class="mt-6 text-gray-600 font-sans leading-relaxed max-w-2xl">
+                    MashedPotato gives everyone a chance to respond privately and thoughtfully, ensuring no one is overshadowed by louder voices in the room. By providing AI-powered support, team members can refine their ideas without pressure, leading to more authentic, independent responses. The AI then gathers and summarizes these responses, ensuring that everyone’s perspective is accounted for.
+                </div>
+            </details>
+            <details class="group border-b border-mp-dark/10 py-8 cursor-pointer">
+                <summary class="flex justify-between items-center text-xl md:text-2xl font-serif text-mp-dark group-hover:text-mp-sage transition-colors">
+                    Can we use MashedPotato for anonymous responses?
+                    <span class="icon-plus text-mp-sage text-3xl font-light transition-transform duration-300">+</span>
+                </summary>
+                <div class="mt-6 text-gray-600 font-sans leading-relaxed max-w-2xl">
+                    Yes! We allow for anonymous responses so team members can share their opinions honestly and openly without fear of judgment. This anonymity promotes a safe space for everyone to contribute their thoughts, fostering more meaningful discussions and decisions.
+                </div>
+            </details>
+            <details class="group border-b border-mp-dark/10 py-8 cursor-pointer">
+                <summary class="flex justify-between items-center text-xl md:text-2xl font-serif text-mp-dark group-hover:text-mp-sage transition-colors">
+                    What integrations or exports are supported?
+                    <span class="icon-plus text-mp-sage text-3xl font-light transition-transform duration-300">+</span>
+                </summary>
+                <div class="mt-6 text-gray-600 font-sans leading-relaxed max-w-2xl">
+                    We focus on helping teams make decisions without endless meetings. For specific details on integrations (like Slack or Microsoft Teams) or data export options, please contact our support team directly at support@mashedpotato.app.
+                </div>
+            </details>
+            <details class="group border-b border-mp-dark/10 py-8 cursor-pointer">
+                <summary class="flex justify-between items-center text-xl md:text-2xl font-serif text-mp-dark group-hover:text-mp-sage transition-colors">
+                    How many people can respond to a question?
+                    <span class="icon-plus text-mp-sage text-3xl font-light transition-transform duration-300">+</span>
+                </summary>
+                <div class="mt-6 text-gray-600 font-sans leading-relaxed max-w-2xl">
+                    There is no set limit. MashedPotato is designed to be scalable, so whether you're working with a small team or a larger group, everyone can contribute their thoughts, fostering more meaningful discussions and decisions.
+                </div>
+            </details>
+            <details class="group border-b border-mp-dark/10 py-8 cursor-pointer">
+                <summary class="flex justify-between items-center text-xl md:text-2xl font-serif text-mp-dark group-hover:text-mp-sage transition-colors">
+                    Is there a free trial or credit card required?
+                    <span class="icon-plus text-mp-sage text-3xl font-light transition-transform duration-300">+</span>
+                </summary>
+                <div class="mt-6 text-gray-600 font-sans leading-relaxed max-w-2xl">
+                    Yes, MashedPotato offers a free tier, so you can start using it without a credit card. You can begin using the platform for free (up to 2 discussions/month), which allows you to explore its features and decide whether it’s a good fit for your team.
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <!-- CONVERSION END PART -->
+    <footer class="pb-12 px-6 text-center">
+        <div class="bg-mp-dark text-mp-cream rounded-3xl py-24 px-6 relative overflow-hidden flex flex-col items-center justify-center">
+            
+            <!-- Abstract Background Shape -->
+            <div class="absolute top-0 left-0 w-full h-full opacity-10">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full">
+                    <path d="M0 100 C 20 0 50 0 100 100 Z" fill="#92B4A7" />
+                </svg>
+            </div>
+
+            <div class="relative z-10 max-w-2xl">
+                <h2 class="font-serif text-5xl md:text-7xl mb-6 leading-tight">
+                    Ready to stop <br>
+                    <span class="italic text-mp-sage">the meetings?</span>
+                </h2>
+                <p class="font-sans text-lg md:text-xl text-white/70 mb-10 leading-relaxed">
+                    Join teams who have swapped hour-long debates for 5-minute reads. 
+                    Start your first decision in seconds.
+                </p>
+                
+                <div class="flex flex-col md:flex-row items-center justify-center gap-4">
+                    <button class="bg-mp-sage text-white text-lg px-10 py-4 rounded-full font-bold uppercase tracking-widest hover:bg-white hover:text-mp-dark transition-all duration-300 shadow-[0_0_30px_rgba(146,180,167,0.4)] hover:shadow-[0_0_50px_rgba(255,255,255,0.6)] transform hover:-translate-y-1">
+                        Start Making Sense
+                    </button>
+                    <p class="text-xs text-white/40 uppercase tracking-widest mt-4 md:mt-0 md:ml-4">No Credit Card Required</p>
+                </div>
+            </div>
+
+            <div class="mt-20 flex justify-center gap-8 text-xs uppercase tracking-widest opacity-40 relative z-10 font-bold">
+                <a href="#" class="hover:text-white transition-colors">Twitter</a>
+                <a href="#" class="hover:text-white transition-colors">LinkedIn</a>
+                <a href="#" class="hover:text-white transition-colors">Legal</a>
+                <a href="#" class="hover:text-white transition-colors">Login</a>
+            </div>
+            <p class="mt-8 text-[10px] opacity-20 relative z-10">© 2025 MashedPotato Inc. Made for better thinking.</p>
+        </div>
+    </footer>
+
+</body>
+</html>
